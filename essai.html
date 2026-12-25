@@ -4,7 +4,7 @@
 <body><main><h1>Essai de la base</h1><p>Cette page joue des élèves fictifs, honnêtes et tricheurs, dans une classe à part. Elle efface tout à la fin.</p>
 <h2>Sans compte</h2><ul id="l0"></ul>
 <h2>Avec des élèves fictifs</h2><button id="go">Se connecter et lancer l’essai</button><p id="bilan" role="status"></p><ul id="l1"></ul>
-<h2>Jouer pour de vrai</h2><p>Crée deux codes d’essai dans la classe I2 A, pour essayer le jeu comme un étudiant.</p><button class="s" id="codes">Créer les deux codes</button><p id="rc" role="status"></p><button class="s" id="efface">Effacer les deux codes</button></main>
+<h2>Jouer pour de vrai</h2><p>Crée deux codes d’essai dans la classe I1 A, pour essayer le jeu comme un étudiant.</p><button class="s" id="codes">Créer les deux codes</button><p id="rc" role="status"></p><button class="s" id="efface">Effacer les deux codes</button></main>
 <script src="js/outils.js"></script><script src="js/config.js"></script><script src="lib/base.js"></script>
 <script>{
   const el = i => document.getElementById(i), emp = c => sha256('angkor2050:' + c).slice(0, 12), mail = (h, v) => h + '.' + v + '@eleve.invalid', K = Date.now().toString(36);
@@ -43,7 +43,7 @@
     el('bilan').textContent = bons === tous ? `Tout est bon : ${bons} contrôles sur ${tous}.` : `${bons} contrôles sur ${tous}. Envoie une capture à Claude.`; b.disabled = false; };
 
   const DEUX = ['essai01', 'essai02'], tente = f => async () => { el('rc').textContent = 'Un instant…'; try { await acces(); await f(); } catch (e) { el('rc').textContent = 'Erreur : ' + court(e); } };
-  el('codes').onclick = tente(async () => { const L = []; let m = await co.lire('mots/I2 A'); if (!m) L.push(['set', 'mots/I2 A', m = { m: 'lotus' + (100 + crypto.getRandomValues(new Uint32Array(1))[0] % 900) }]); if (!await co.lire('equipes/I2 A')) L.push(['set', 'equipes/I2 A', { m: {} }]);
-    for (const c of DEUX) if (!await co.lire('codes/' + emp(c))) L.push(['set', 'codes/' + emp(c), { c: 'I2 A', v: 0, u: '' }]); await co.lot(L); el('rc').innerHTML = 'Codes : <code>essai01</code> et <code>essai02</code><br>Mot de la classe : <code id="mo"></code>'; el('mo').textContent = m.m; });
-  el('efface').onclick = tente(async () => { const L = [], eq = await co.lire('equipes/I2 A'); for (const c of DEUX) { const h = emp(c), k = await co.lire('codes/' + h); if (!k) continue; L.push(['suppr', 'codes/' + h], ['suppr', 'parties/' + h]); if (k.u) { L.push(['suppr', 'eleves/' + k.u]); if (eq) delete eq.m[k.u]; } } if (eq && L.length) L.push(['set', 'equipes/I2 A', eq]); await co.lot(L); el('rc').textContent = 'Les deux codes sont effacés.'; });
+  el('codes').onclick = tente(async () => { const L = []; let m = await co.lire('mots/I1 A'); if (!m) L.push(['set', 'mots/I1 A', m = { m: 'lotus' + (100 + crypto.getRandomValues(new Uint32Array(1))[0] % 900) }]); if (!await co.lire('equipes/I1 A')) L.push(['set', 'equipes/I1 A', { m: {} }]);
+    for (const c of DEUX) if (!await co.lire('codes/' + emp(c))) L.push(['set', 'codes/' + emp(c), { c: 'I1 A', v: 0, u: '' }]); await co.lot(L); el('rc').innerHTML = 'Codes : <code>essai01</code> et <code>essai02</code><br>Mot de la classe : <code id="mo"></code>'; el('mo').textContent = m.m; });
+  el('efface').onclick = tente(async () => { const L = [], Q = {}; for (const c of DEUX) { const h = emp(c), k = await co.lire('codes/' + h); if (!k) continue; L.push(['suppr', 'codes/' + h], ['suppr', 'parties/' + h]); if (k.u) { L.push(['suppr', 'eleves/' + k.u]); Q[k.c] = Q[k.c] || await co.lire('equipes/' + k.c); if (Q[k.c]) delete Q[k.c].m[k.u]; } } for (const c in Q) if (Q[c]) L.push(['set', 'equipes/' + c, Q[c]]); await co.lot(L); el('rc').textContent = 'Les deux codes sont effacés.'; });
 }</script></body></html>

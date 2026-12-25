@@ -16,10 +16,14 @@ const cotillons = (n = 40) => `<div class="cotillons" aria-hidden="true">${Array
 
 const ECRANS = {
   /* ---------------- connexion ---------------- */
-  accueil() {
-    const e = vue('accueil', `<div class="haut">${bLangue()}</div><div class="marque"><h1 lang="km">អង្គរ ២០៥០</h1><div class="fr" lang="fr">Angkor 2050</div><p>${D(TX.slogan)}</p></div>
+  accueil({ form, fini } = {}) { // d'abord jouer, le code vient après
+    if (!form) { const e = vue('accueil', `<div class="haut">${bLangue()}</div><div class="marque"><h1 lang="km">អង្គរ ២០៥០</h1><div class="fr" lang="fr">Angkor 2050</div><p>${D(TX.slogan)}</p></div>
+      <div class="form"><button class="btn" id="es">${TT('essaie')}</button><p class="note centre">${D(TX.essaien)}</p><button class="btn sobre" id="ja">${TT('jaicode')}</button><ul class="rassure">${[['ronde', 'ras1'], ['coeur', 'ras2'], ['livre', 'ras3']].map(([i, t]) => `<li>${ic(i)}<span>${D(TX[t])}</span></li>`).join('')}</ul></div>`, 'accueil');
+      $('#ja', e).onclick = () => { SON.fx.clic(); va('accueil', { form: 1 }); };
+      $('#es', e).onclick = () => { SON.fx.porte(); E = PARTIE.neuve('visite-essai', 'I1 A'); E.essai = 1; E.lang = LG.v; SON.on = true; va('tuto'); }; return; }
+    const e = vue('accueil', `<div class="haut">${bLangue()}</div><div class="marque"><h1 lang="km">អង្គរ ២០៥០</h1><div class="fr" lang="fr">Angkor 2050</div><p>${fini ? `<b style="color:var(--aqua)">${D(TX.essaifin)}</b>` : D(TX.slogan)}</p></div>
       <form class="form" id="f"><div class="champ"><label for="code">${D(TX.code)}</label><input id="code" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e20261234" maxlength="12"></div>
-      <div class="champ"><label for="mdp">${D(TX.mdp)}</label><input id="mdp" type="password" autocomplete="current-password" maxlength="60"></div><div class="champ" id="mc" hidden><label for="mot">${D(TX.motclasse)}</label><input id="mot" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="20"><small>${D(TX.motclassen)}</small></div><p class="err" id="err" role="alert"></p>
+      <div class="champ"><label for="mdp">${D(TX.mdp)}</label><input id="mdp" type="password" autocomplete="current-password" maxlength="60"><small id="mn" hidden>${D(TX.mdpnote)}</small></div><div class="champ" id="mc" hidden><label for="mot">${D(TX.motclasse)}</label><input id="mot" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="20"><small>${D(TX.motclassen)}</small></div><p class="err" id="err" role="alert"></p>
       <button class="btn">${TT('entrer')}</button><div class="deux"><button type="button" class="lien" data-va="visite">${D(TX.visite)}</button><button type="button" class="lien" data-va="suivi">${D(TX.coord)}</button></div></form>`, 'accueil');
     let neuf = null, occupe = false;
     $('#f', e).onsubmit = async ev => {
@@ -32,7 +36,7 @@ const ECRANS = {
       if (r.statut === 'inconnu') return err.textContent = T('codeinconnu');
       if (r.statut === 'mdp') return err.textContent = T('mdpfaux') + (SERVEUR.enligne ? ' ' + T('mdpoublie') : '');
       if (r.statut === 'reseau' || r.statut === 'attends') return err.textContent = T(r.statut);
-      if (r.statut === 'nouveau') { neuf = r; SON.fx.juste(); $('#mc').hidden = !SERVEUR.enligne; err.innerHTML = `<span style="color:#a5fbee"><b>${esc(r.classe)}</b> · ${esc(T('premiere'))}</span>`; $('#code').readOnly = true; $('#mdp').value = ''; $('#mdp').autocomplete = 'new-password'; return $('#mdp').focus(); }
+      if (r.statut === 'nouveau') { neuf = r; SON.fx.juste(); $('#mn').hidden = false; $('#mc').hidden = !SERVEUR.enligne; err.innerHTML = `<span style="color:#a5fbee"><b>${esc(r.classe)}</b> · ${esc(T('premiere'))}</span>`; $('#code').readOnly = true; $('#mdp').value = ''; $('#mdp').autocomplete = 'new-password'; return $('#mdp').focus(); }
       entre(r.id, r.classe);
     };
   },
@@ -54,29 +58,30 @@ const ECRANS = {
     }[g];
     const e = vue('prologue', `<div class="img">${img}</div><div class="txt"><p>${D([km, fr])}</p><div class="points" aria-hidden="true">${HIST.prologue.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div><button class="btn" id="s">${TT(i < n - 1 ? 'continuer' : 'commencer')}</button>${i < n - 1 ? `<button class="lien" id="p">${D(TX.passer)}</button>` : ''}</div>`, 'pro');
     if (g === 'nuit') SON.fx.perdu(); if (g === 'toi') SON.fx.pouvoir();
-    const fin = () => { E.vu.pro = 1; PARTIE.sauve(); va(suite); };
+    const fin = () => { const deja = E.vu.pro; E.vu.pro = 1; PARTIE.sauve(); va(deja || E.vu.tuto ? suite : 'tuto'); };
     $('#s', e).onclick = () => { SON.fx.carte(); i < n - 1 ? va('prologue', { i: i + 1, suite }) : fin(); }; if ($('#p', e)) $('#p', e).onclick = fin;
   },
   /* ---------------- personnage ---------------- */
-  personnage({ suite = 'specialite' } = {}) {
+  personnage({ suite } = {}) {
     const a = E.a; const dessine = () => $('#pt').innerHTML = DESSIN.perso(a, 'rire') + DESSIN.drone('joie');
     const e = vue('personnage', `${barre(T('avatar'), E.vu.av ? 'moi' : 'accueil', bLangue())}<div class="portrait" id="pt"></div><div class="page" style="padding-top:16px">
-      <div class="champ"><label for="nom">${D(TX.pseudo)}</label><input id="nom" maxlength="14" autocomplete="off" value="${esc(E.nom)}" placeholder="Bopha"></div>
+      <div class="champ"><label for="nom">${D(TX.pseudo)}</label><input id="nom" maxlength="14" autocomplete="off" value="${esc(E.nom)}" placeholder="Bopha"><small>${D(TX.pseudon)}</small></div>
       ${[['peau', 'p', DESSIN.PEAU.map(x => x[0])], ['casquec', 'h', DESSIN.CASQUES], ['krama', 'k', Object.keys(DESSIN.KRAMAS)]].map(([t, k, l]) => `<div class="reg"><h3>${D(TX[t])}</h3><div class="palette" data-k="${k}">${l.map((c, i) => `<button data-v="${k === 'k' ? c : i}" aria-pressed="${(k === 'k' ? c : i) === a[k]}" aria-label="${T(t)} ${i + 1}" style="background:${k === 'k' ? `repeating-linear-gradient(0deg,${DESSIN.KRAMAS[c][0]}99 0 6px,transparent 6px 12px),repeating-linear-gradient(90deg,${DESSIN.KRAMAS[c][0]}99 0 6px,transparent 6px 12px),${DESSIN.KRAMAS[c][1]}` : c}"></button>`).join('')}</div></div>`).join('')}
       <div class="reg"><h3>${D(TX.coiffure)}</h3><div class="palette" data-k="c">${[0, 6, 1, 2, 4, 3, 5].map(i => `<button class="tete" data-v="${i}" aria-pressed="${i === a.c}" aria-label="${T('coiffure')} ${i + 1}">${DESSIN.perso({ ...a, c: i, h: null, ch: i === 5 ? '#1f7f86' : a.ch })}</button>`).join('')}</div></div>
       <div class="reg"><h3>${D(TX.lunettes)}</h3><div class="palette" data-k="l">${[0, 1].map(i => `<button class="tete" data-v="${i}" aria-pressed="${i === (a.l || 0)}" aria-label="${T('lunettes')} ${i}">${DESSIN.perso({ ...a, l: i, h: null })}</button>`).join('')}</div></div>
       <button class="btn" id="ok">${TT('continuer')}</button></div>`);
     dessine();
     e.onclick = ev => { const b = ev.target.closest('[data-v]'); if (!b) return; const k = b.parentNode.dataset.k; a[k] = k === 'k' ? b.dataset.v : +b.dataset.v; if (k === 'c') a.ch = a.c === 5 ? '#1f7f86' : 0; $$('[data-v]', b.parentNode).forEach(x => x.setAttribute('aria-pressed', x === b)); SON.fx.clic(); dessine(); };
-    $('#ok', e).onclick = () => { E.nom = $('#nom').value.trim().slice(0, 14) || 'Bopha'; E.vu.av = 1; PARTIE.sauve(); SON.fx.juste(); va(suite); };
+    $('#ok', e).onclick = () => { E.nom = $('#nom').value.trim().slice(0, 14) || 'Bopha'; E.vu.av = 1; PARTIE.sauve(); SON.fx.juste(); va(suite || (E.vu.pro ? 'moi' : 'prologue')); };
   },
-  specialite({ suite } = {}) {
-    let d = E.dep; const e = vue('specialite', `${barre(T('departement'), E.vu.dep ? 'moi' : 'personnage', bLangue())}<div class="page"><p class="note">${D(TX.depnote)}</p><div class="deps">${DEPT.map(x => `<button data-d="${x[0]}" aria-pressed="${x[0] === d}">${ic(x[0])}<span><b>${D([x[1], x[2]])}</b><small>${D([x[4], x[5]])}</small><small lang="fr" style="color:#e9c184">${x[3]}</small></span></button>`).join('')}</div><div style="position:sticky;bottom:12px"><button class="btn" id="ok">${TT('continuer')}</button></div></div>`);
+  specialite() {
+    const premier = !E.vu.dep; E.vu.dep = 1; PARTIE.sauve(); let d = E.dep; const e = vue('specialite', `${barre(T('departement'), premier ? 'machine' : 'moi', bLangue())}<div class="page"><p class="note">${D(TX.depnote)}</p><div class="deps">${DEPT.map(x => `<button data-d="${x[0]}" aria-pressed="${x[0] === d}">${ic(x[0])}<span><b>${D([x[1], x[2]])}</b><small>${D([x[4], x[5]])}</small><small lang="fr" style="color:#e9c184">${x[3]}</small></span></button>`).join('')}</div><div style="position:sticky;bottom:12px"><button class="btn" id="ok">${TT('continuer')}</button></div></div>`);
     e.onclick = ev => { const b = ev.target.closest('[data-d]'); if (!b) return; d = b.dataset.d; $$('[data-d]', e).forEach(x => x.setAttribute('aria-pressed', x === b)); SON.fx.pouvoir(); };
-    $('#ok', e).onclick = () => { E.dep = d; const premier = !E.vu.dep; E.vu.dep = 1; PARTIE.sauve(); premier ? va('prologue', { suite: 'tuto' }) : va('moi'); };
+    $('#ok', e).onclick = () => { E.dep = d; PARTIE.sauve(); va(premier ? 'machine' : 'moi'); };
   },
   /* ---------------- la Machine ---------------- */
   machine({ i = enCours(), calme } = {}) {
+    if (!E.vu.dep && !E.visite && pasFaits() >= 2) return va('specialite'); // choix proposé après deux étapes, pas au premier lancement
     const l = unites(), n = l.length; let tour = i; const eq = SERVEUR.equipe(E), pal = paliers(eq), nv = niveau();
     const sec = l.map((u, j) => ({ salle: salle(j), num: j + 1, etat: finie(j) ? 'fait' : ouverte(j) ? 'ouvert' : 'ferme' }));
     const e = vue('machine', `<div class="tete-h"><button class="carteJ" data-va="moi" aria-label="${T('nav4')}"><span class="vis">${DESSIN.perso(E.a)}</span><span><b>${esc(E.nom)} · ${nv.n}</b><div class="trk"><i style="width:${nv.p * 100}%"></i></div></span></button><span class="bourse">${ic('boulon')}<span>${E.bo}</span></span><span class="pousse">${bLangue()}</span></div>
