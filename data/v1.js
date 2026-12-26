@@ -290,7 +290,7 @@ Il n’y a plus de pain.|អស់នំប៉័ងហើយ។
 Et avec ça ?|ត្រូវការអ្វីទៀតទេ?
 C’est trop cher !|ថ្លៃពេក!
 Je mets les bouteilles dans le carton.|ខ្ញុំដាក់ដបក្នុងកេស។`,
-dk: 'Awa ត្រូវទិញម្ហូបសម្រាប់មនុស្ស ៤០ នាក់។',
+dk: 'Awa ត្រូវទិញម្ហូបសម្រាប់មនុស្ស 40 នាក់។',
 d: `A: Bonjour ! Je voudrais dix kilos de riz, s’il vous plaît.
 B: Voilà. Et avec ça ?
 A: Cinq poulets et des tomates. C’est combien, les tomates ?
@@ -531,7 +531,7 @@ Voilà une chaise {bleue}.|bleu|bleus` }],
 s: `C’est un appartement de trois pièces.|វាជាផ្ទះល្វែងមានបីបន្ទប់។
 Le salon est plus lumineux que la chambre.|បន្ទប់ទទួលភ្ញៀវភ្លឺជាងបន្ទប់គេង។
 La cuisine est à côté de l’entrée.|ផ្ទះបាយនៅជាប់ច្រកចូល។
-Le loyer est de deux cents dollars par mois.|ថ្លៃឈ្នួល ២០០ ដុល្លារក្នុងមួយខែ។
+Le loyer est de deux cents dollars par mois.|ថ្លៃឈ្នួល 200 ដុល្លារក្នុងមួយខែ។
 Je préfère les murs blancs.|ខ្ញុំចូលចិត្តជញ្ជាំងពណ៌សជាង។
 Il y a un balcon avec des plantes.|មានយ៉រមួយដាក់រុក្ខជាតិ។
 Est-ce que les meubles sont neufs ?|តើគ្រឿងសង្ហារិមថ្មីទេ?

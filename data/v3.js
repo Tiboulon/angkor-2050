@@ -659,7 +659,7 @@ Il y a des ponts anciens, {par exemple} celui de Kampong Kdei.|c’est-à-dire|b
 {Au fait}, vous avez vos billets ?|C’est-à-dire|Donc que
 Vous voyez ce que je {veux} dire ?|veut|vouloir
 Il mesure huit mètres, {ou plutôt} huit kilomètres !|d’ailleurs|par exemple` }],
-s: `Ce pont a été construit au douzième siècle.|ស្ពាននេះត្រូវបានសាងសង់នៅសតវត្សរ៍ទី១២។
+s: `Ce pont a été construit au douzième siècle.|ស្ពាននេះត្រូវបានសាងសង់នៅសតវត្សរ៍ទី12។
 Ça vaut vraiment le détour !|គួរទៅមើលណាស់!
 Par ici, s’il vous plaît, suivez-moi.|សូមអញ្ជើញតាមខ្ញុំមកខាងនេះ។
 On dit que la pierre venait du mont Kulen.|គេថាថ្មមកពីភ្នំគូលែន។

@@ -1,6 +1,6 @@
-// Sons : petits effets synthétisés, voix françaises (un fichier par unité), ambiance de roneat
+// Sons : petits effets synthétisés, voix françaises (un fichier par unité), musique des menus
 const SON = (() => {
-  let ctx, maitre, voixOn = true, musOn = false, src = null, fin = null, minuterie = null; const buf = {}, cours = {}, ordre = [];
+  let ctx, maitre, voixOn = true, musOn = true, src = null, fin = null; const buf = {}, cours = {}, ordre = [];
   // iOS coupe ou fige le moteur audio quand on quitte la page, sans toujours le dire : au retour, on en refait un neuf au premier toucher.
   let perime = false;
   function c(geste) {
@@ -13,8 +13,8 @@ const SON = (() => {
     if (ctx.state !== 'running') ctx.resume().catch(() => { });
     return ctx;
   }
-  for (const g of ['click', 'touchend', 'keydown']) addEventListener(g, () => { try { c(true); } catch (e) { /* pas de son */ } }, { capture: true, passive: true });
-  for (const [o, g] of [[document, 'visibilitychange'], [window, 'pagehide'], [window, 'pageshow']]) o.addEventListener(g, () => { if (document.hidden || g !== 'visibilitychange') { if (ctx) perime = true; } });
+  for (const g of ['click', 'touchend', 'keydown']) addEventListener(g, () => { try { c(true); if (veut() && !M.src) bientot(Math.max(250, M.repos - Date.now())); } catch (e) { /* pas de son */ } }, { capture: true, passive: true });
+  for (const [o, g] of [[document, 'visibilitychange'], [window, 'pagehide'], [window, 'pageshow']]) o.addEventListener(g, () => { if (document.hidden || g !== 'visibilitychange') { if (ctx) { fond(.05); perime = true; } } });
   function decode(b) { // sans passer par le moteur de lecture : marche même s'il est coupé
     const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; return new Promise((ok, ko) => { const p = new O(1, 1, 44100).decodeAudioData(b, ok, ko); if (p && p.then) p.then(ok, ko); });
   }
@@ -47,7 +47,7 @@ const SON = (() => {
   }
   function taire() { if (src) { try { src.onended = null; src.stop(); } catch (e) { /* déjà fini */ } src = null; } if (fin) { const f = fin; fin = null; f(false); } }
   async function dire(u, k, vite = 1) { // promesse : vrai si la voix est allée au bout
-    taire(); if (!voixOn || document.hidden) return false; const b = await charge(u), p = b && VOIX[u][k]; if (!p) return false; if (src || fin) taire();
+    taire(); if (!voixOn || document.hidden) return false; fond(.3); const b = await charge(u), p = b && VOIX[u][k]; if (!p) return false; if (src || fin) taire();
     return new Promise(ok => { try {
       const x = c(), moi = src = x.createBufferSource(), d = p[1] + .06, t0 = x.currentTime; src.buffer = b; src.playbackRate.value = vite; const g = x.createGain(); g.gain.value = 1.15; src.connect(g).connect(maitre);
       fin = ok; src.onended = () => { if (src !== moi) return; src = null; fin = null; ok(true); }; src.start(0, Math.max(0, p[0] - .02), d);
@@ -55,9 +55,26 @@ const SON = (() => {
       setTimeout(() => { if (src === moi) taire(); }, d / vite * 1000 + 2500);
     } catch (e) { src = null; fin = null; ok(false); } });
   }
-  function musique(on) {
-    musOn = on; clearInterval(minuterie); if (!on) return; let i = 0, n = 4;
-    minuterie = setInterval(() => { if (!musOn || document.hidden || src || perime) return; i++; if (i % 8 === 1) bip(GAMME[[0, 3, 1, 4][(i / 8 | 0) % 4]] / 2, 2.4, 'sine', .035); if (Math.random() < .62) { n = borne(n + [-2, -1, -1, 1, 1, 2][Math.random() * 6 | 0], 0, 10); roneat(n, .028 + .018 * (i % 4 === 0)); if (Math.random() < .2) roneat(borne(n + 2, 0, 10), .02, .14); } }, 330);
+  // Musique : dans les menus seulement, à la manière d'Azeroth Khmer. Un passage, un silence d'une à deux minutes, puis elle revient.
+  // En leçon, en exercice ou dès qu'une voix parle, elle s'éteint ; au menu suivant, elle reprend où elle en était.
+  const M = { ici: false, src: null, g: null, tampon: null, cours: null, pos: 0, depart: 0, repos: 0, essai: null };
+  const veut = () => M.ici && voixOn && musOn && !document.hidden;
+  function fond(d = .7) { // éteint en douceur et retient l'endroit
+    clearTimeout(M.essai); const { src: s, g } = M; if (!s) return; M.src = null; s.onended = null;
+    try { const t = s.context.currentTime; M.pos = (M.pos + t - M.depart) % M.tampon.duration; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + d); s.stop(t + d + .05); } catch (e) { /* moteur déjà fermé */ }
   }
-  return { fx, bip, dire, taire, charge, musique, get on() { return voixOn; }, set on(v) { voixOn = v; if (!v) taire(); }, dispo: u => !!(window.VOIX && VOIX[u]), pret: u => voixOn && !!buf[u], etat: () => ctx && [ctx.state, perime] };
+  async function lance() {
+    if (!veut() || M.src || !ctx || perime || ctx.state !== 'running' || Date.now() < M.repos) return;
+    if (src || fin) return bientot(900); // une voix parle : on attend
+    if (!M.tampon) { M.cours = M.cours || fetch('audio/accueil.mp3').then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(decode).then(b => M.tampon = b).catch(() => { M.cours = null; }); await M.cours; }
+    if (!M.tampon || !veut() || M.src || !ctx || perime || ctx.state !== 'running') return;
+    try {
+      if (M.tampon.duration - M.pos < 9) M.pos = 0; const s = M.src = ctx.createBufferSource(), g = M.g = ctx.createGain(), t = M.depart = ctx.currentTime; s.buffer = M.tampon; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3, t + 2.2); s.connect(g).connect(ctx.destination);
+      s.onended = () => { if (M.src !== s) return; M.src = null; M.pos = 0; const n = 60000 + Math.random() * 60000; M.repos = Date.now() + n; M.essai = setTimeout(lance, n + 50); }; s.start(0, M.pos);
+    } catch (e) { M.src = null; }
+  }
+  const bientot = (d = 250) => { clearTimeout(M.essai); M.essai = setTimeout(lance, d); };
+  function lieu(menu) { M.ici = menu; if (veut()) { if (!M.src) bientot(Math.max(250, M.repos - Date.now())); } else fond(); }
+  function musique(on) { musOn = on; M.repos = 0; on ? bientot(60) : fond(.3); }
+  return { fx, bip, dire, taire, charge, musique, lieu, get on() { return voixOn; }, set on(v) { voixOn = v; if (!v) { taire(); fond(.2); } else if (veut() && !M.src) bientot(); }, dispo: u => !!(window.VOIX && VOIX[u]), pret: u => voixOn && !!buf[u], etat: () => ctx && [ctx.state, perime], air: () => ({ joue: !!M.src, menu: M.ici, pos: +(M.src ? M.pos + M.src.context.currentTime - M.depart : M.pos).toFixed(1), volume: M.src ? +M.g.gain.value.toFixed(2) : 0 }) };
 })();

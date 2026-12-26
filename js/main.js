@@ -3,7 +3,7 @@ function va(nom, p) { SON.taire(); SORTIE = null; PAUSE = null; if (!E && !['acc
 let DERNIER = ['accueil'], INVITE = null; var PAUSE = null;
 addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); INVITE = ev; }); // Android : bouton d'installation direct
 function entre(id, cl) { // ouvre (ou crée) la partie
-  E = SERVEUR.charge(id) || null; if (!E || !CLASSES[E.classe]) { E = PARTIE.neuve(id, cl); E.lang = LG.v; if (SERVEUR.lire('essaye')) E.vu.tuto = 1; } E.classe = cl || E.classe; SERVEUR.session({ id, classe: E.classe }); LG.v = E.lang; SON.on = E.son; if (E.mus) SON.musique(true); PARTIE.sauve(); SON.charge('jeu');
+  E = SERVEUR.charge(id) || null; if (!E || !CLASSES[E.classe]) { E = PARTIE.neuve(id, cl); E.lang = LG.v; if (SERVEUR.lire('essaye')) E.vu.tuto = 1; } E.classe = cl || E.classe; SERVEUR.session({ id, classe: E.classe }); LG.v = E.lang; SON.on = E.son; SON.musique(E.air !== false); PARTIE.sauve(); SON.charge('jeu');
   va(!E.vu.av ? 'personnage' : !E.vu.pro ? 'prologue' : !E.vu.tuto ? 'tuto' : 'machine');
 }
 document.addEventListener('click', ev => {

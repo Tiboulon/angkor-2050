@@ -642,7 +642,7 @@ Elle a écouté {toutes} les chansons.|tous|toute
 Il a peint {tout} le mur.|toute|tous
 {Tous} les visiteurs sont contents.|Tout|Toutes
 {Toutes} les œuvres sont à vendre.|Tous|Toute` },
-{ t: 'Dater, donner son avis', k: 'au douzième siècle = នៅសតវត្សរ៍ទី១២។ Je trouve que… = ខ្ញុំយល់ថា…។ Ça ne me dit rien = ខ្ញុំមិនចាប់អារម្មណ៍។', q: `Ce temple date {du} douzième siècle.|de|au
+{ t: 'Dater, donner son avis', k: 'au douzième siècle = នៅសតវត្សរ៍ទី12។ Je trouve que… = ខ្ញុំយល់ថា…។ Ça ne me dit rien = ខ្ញុំមិនចាប់អារម្មណ៍។', q: `Ce temple date {du} douzième siècle.|de|au
 Ce tableau a été peint {en} 1962.|à|au
 Cet artiste a vécu {au} vingtième siècle.|en|à
 Je trouve {que} c’est émouvant.|de|qui
@@ -657,7 +657,7 @@ L’actrice {joue} le rôle principal.|jouer|joues
 s: `Je n’ai pas du tout aimé ce film.|ខ្ញុំមិនចូលចិត្តរឿងនេះសោះ។
 C’est l’histoire d’un village sous l’eau.|វាជារឿងអំពីភូមិមួយនៅក្រោមទឹក។
 J’ai lu tous ses livres.|ខ្ញុំបានអានសៀវភៅរបស់គាត់ទាំងអស់។
-Ce tableau date du dix-neuvième siècle.|ផ្ទាំងគំនូរនេះមានតាំងពីសតវត្សរ៍ទី១៩។
+Ce tableau date du dix-neuvième siècle.|ផ្ទាំងគំនូរនេះមានតាំងពីសតវត្សរ៍ទី19។
 Je trouve cette sculpture très émouvante.|ខ្ញុំយល់ថារូបចម្លាក់នេះគួរឱ្យរំជួលចិត្តណាស់។
 Ça te dit d’aller au musée ?|ចង់ទៅសារមន្ទីរទេ?
 Qui a réalisé ce film ?|អ្នកណាដឹកនាំរឿងនេះ?

@@ -35,8 +35,10 @@ const LG = { v: 'km' };
 const K = () => LG.v === 'km' ? 0 : 1;
 const T = k => { const x = TX[k]; if (!x) return k; return x[K()]; };                       // une seule langue
 const D = p => `<span lang="${K() ? 'fr' : 'km'}">${nb(p[K()])}</span>`;                      // [khmer, français] -> la langue choisie
-const TT = k => { const x = TX[k]; return K() ? `<b lang="fr">${nb(x[1])}</b>` : `<b lang="km">${x[0]}</b><small lang="fr">${nb(x[1])}</small>`; }; // bouton : khmer, et le français dessous
-const DD = p => K() ? `<b lang="fr">${nb(p[1])}</b>` : `<b lang="km">${p[0]}</b><small lang="fr">${nb(p[1])}</small>`;
+const TT = k => `<b lang="${K() ? 'fr' : 'km'}">${nb(TX[k][K()])}</b>`;                       // un bouton
+// La règle : l'interface dans une seule langue, celle choisie ; le français du cours toujours dans la même étiquette, dans les deux langues.
+const COURS = t => `<span class="cours" lang="fr">${esc(nb(t))}</span>`;
+const LECON = u => COURS(`Prêt-à-parler ${u.vol}, unité ${u.num} : ${u.titre}`);
 const dateL = s => { const [a, m, j] = s.split('-').map(Number); return K() ? `${j === 1 ? '1er' : j} ${MOIS_FR[m - 1]}` : `ថ្ងៃទី ${j} ${MOIS_KM[m - 1]}`; };
 
 /* ---- unités : texte brut -> objets ---- */
