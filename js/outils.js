@@ -61,3 +61,7 @@ function unite(k) {
   };
 }
 const fautes = d => [d.av, d.bon, d.ap].join(/’$/.test(d.bon) ? '' : '');
+
+// Le jeu est-il ouvert depuis l'écran d'accueil ? Sinon, faut-il proposer de l'y mettre ?
+const enAppli = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const aInstaller = () => !!SERVEUR.enligne && !enAppli() && !SERVEUR.lire('installe') && (/iPhone|iPad|iPod|Android/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));

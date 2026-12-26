@@ -1,0 +1,38 @@
+{
+ "id": "./",
+ "name": "Angkor 2050",
+ "short_name": "Angkor 2050",
+ "lang": "km",
+ "start_url": "./?app=2",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#04191f",
+ "theme_color": "#04191f",
+ "icons": [
+  {
+   "src": "img/icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "img/icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "img/icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "img/icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

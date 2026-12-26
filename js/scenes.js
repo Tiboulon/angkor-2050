@@ -134,22 +134,24 @@ const SCENES = {
 
   /* ---------------- mission : lire les questions, écouter, répondre ---------------- */
   mission: u => scene(async parti => {
-    const p = PNJ[u.pnj], b = u.femme ? { p: 2, c: 2, ch: 0, h: 1, v: '#1f7fe0', k: 'vert' } : { p: 3, c: 0, ch: 0, h: 0, v: '#e8472f', k: 'bleu' }, Q = u.questions.map(q => ({ ...q, ops: melange([q.bon, ...q.faux]) })); let conf = 3, faites = 0, faux = 0, ecoutes = 0, ouvert = false, lecture = false;
+    const p = PNJ[u.pnj], b = u.femme ? { p: 2, c: 2, ch: 0, h: 1, v: '#1f7fe0', k: 'vert' } : { p: 3, c: 0, ch: 0, h: 0, v: '#e8472f', k: 'bleu' }, Q = u.questions.map(q => ({ ...q, ops: melange([q.bon, ...q.faux]) })); let conf = 3, faites = 0, faux = 0, ecoutes = 0, ouvert = false, lecture = false, tour = 0;
     const e = plateau(`<div class="telecom"><div class="gens"><div id="pa">${DESSIN.perso(p[5])}</div><div class="fil"><b>${esc(p[0])}</b><small lang="fr">${p[2]}, ${p[1]}</small><div class="onde2" id="on">${Array.from({ length: 16 }, (_, i) => `<b style="--h:${30 + (i * 37) % 70}%"></b>`).join('')}</div></div><div id="pb">${DESSIN.perso(b)}</div></div><p class="ctx">${K() ? '' : u.contexte}${K() ? esc(u.projet[1]) + '.' : ''}</p><div class="deux" id="ap" hidden><button class="lien" id="re">${D(TX.reecoute)}</button><button class="lien" id="tx">${D(TX.texte)}</button></div><div class="bulles" id="bu" hidden></div></div>
       <div class="corpsS" id="z"><div class="ligne"><p class="consigne" id="cs">${D(TX.lisq)}</p><span class="conf pousse" id="cf" aria-label="${T('confiance')}"></span></div>${Q.map((q, i) => `<section class="qc" data-q="${i}"><p lang="fr">${esc(nb(q.q))}</p><div class="choix ${q.ops.every(x => x.length <= 12) ? 'c3' : ''}">${q.ops.map(o => `<button class="opt" lang="fr" disabled>${esc(nb(o))}</button>`).join('')}</div></section>`).join('')}<button class="btn eau" id="ec">${TT('pretecoute')}</button></div>`, 'mission');
     const jauge = () => $('#cf').innerHTML = [1, 2, 3].map(x => ic('etoile', x <= conf ? 'on' : '')).join(''); jauge();
     const lit = async () => {
-      if (lecture) return; lecture = true; ecoutes++; $('#ec').hidden = true; $('#on').classList.add('joue'); $('#cs').innerHTML = D(TX.ecouteq); $$('.qc:not(.ok) .opt', e).forEach(x => { if (!x.classList.contains('gris')) x.disabled = false; });
+      if (lecture) return; lecture = true; const t = ++tour; ecoutes++; $('#ec').hidden = true; $('#on').classList.add('joue'); $('#cs').innerHTML = D(TX.ecouteq); $$('.qc:not(.ok) .opt', e).forEach(x => { if (!x.classList.contains('gris')) x.disabled = false; });
       const bu = $('#bu'); bu.innerHTML = u.dialogue.map((d, i) => `<p class="${d.qui === 'A' ? 'a' : 'b'}" data-l="${i}" lang="fr">${esc(nb(d.t))}</p>`).join('');
-      for (let i = 0; i < u.dialogue.length; i++) { if (parti() || !lecture) return; const d = u.dialogue[i], A = d.qui === 'A', q = $(A ? '#pa' : '#pb'); if (!q) return; q.innerHTML = DESSIN.perso(A ? p[5] : b, 'parle'); q.classList.add('dit'); $$('#bu p').forEach((x, j) => x.classList.toggle('dit', i === j)); const v = await SON.dire(u.k, d.voix); if (!v && !SON.pret(u.k) && $('#bu')) { $('#bu').hidden = false; await attend(500 + d.t.length * 45); } if (parti() || !q.isConnected) return; q.innerHTML = DESSIN.perso(A ? p[5] : b); q.classList.remove('dit'); await attend(230); }
+      for (let i = 0; i < u.dialogue.length; i++) { if (parti() || !lecture || t !== tour) return; const d = u.dialogue[i], A = d.qui === 'A', q = $(A ? '#pa' : '#pb'); if (!q) return; q.innerHTML = DESSIN.perso(A ? p[5] : b, 'parle'); q.classList.add('dit'); $$('#bu p').forEach((x, j) => x.classList.toggle('dit', i === j)); const v = await SON.dire(u.k, d.voix); if (!v && !SON.pret(u.k) && $('#bu')) { $('#bu').hidden = false; await attend(500 + d.t.length * 45); } if (parti() || !q.isConnected) return; q.innerHTML = DESSIN.perso(A ? p[5] : b); q.classList.remove('dit'); if (t !== tour || !lecture) return; await attend(230); }
+      if (t !== tour || !lecture) return;
       lecture = false; $('#on').classList.remove('joue'); $('#ap').hidden = false; $$('#bu p').forEach(x => x.classList.remove('dit'));
     };
+    PAUSE = () => { if (!lecture || !$('#ec')) return; lecture = false; tour++; $('#on').classList.remove('joue'); $('#ap').hidden = true; $('#ec').hidden = false; }; // page quittée pendant l'écoute : on réécoutera depuis le début
     $('#ec').onclick = () => { SON.fx.clic(); e.scrollTo({ top: 0, behavior: 'smooth' }); lit(); }; $('#re').onclick = () => { $('#ap').hidden = true; lit(); };
     $('#tx').onclick = () => { ouvert = !ouvert; $('#bu').hidden = !ouvert; $('#tx').innerHTML = D(ouvert ? TX.cacher : TX.texte); }; $('#bu').onclick = ev => { const l = ev.target.closest('[data-l]'); if (l && !lecture) SON.dire(u.k, 'd' + l.dataset.l); };
     await new Promise(ok => $$('.qc', e).forEach((s, i) => $$('.opt', s).forEach((o, j) => o.onclick = () => {
       if (s.classList.contains('ok')) return; if (Q[i].ops[j] === Q[i].bon) { o.classList.add('bon'); s.classList.add('ok'); $$('.opt', s).forEach(x => { x.disabled = true; if (x !== o) x.classList.add('gris'); }); SON.fx.juste(faites); avance(++faites / 3); if (faites === 3) setTimeout(ok, 900); }
       else { o.classList.add('gris', 'sec2'); o.disabled = true; faux++; conf = Math.max(1, conf - 1); jauge(); SON.fx.faux(); }
-    }))); lecture = false; SON.taire();
+    }))); lecture = false; PAUSE = null; SON.taire();
     return { et: conf, juste: 3, faux, xp: 40, bo: 10, eau: 12, mission: true, pnj: p };
   }),
 

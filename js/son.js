@@ -1,16 +1,23 @@
 // Sons : petits effets synthétisés, voix françaises (un fichier par unité), ambiance de roneat
 const SON = (() => {
   let ctx, maitre, voixOn = true, musOn = false, src = null, fin = null, minuterie = null; const buf = {}, cours = {}, ordre = [];
-  function c() {
+  // iOS coupe ou fige le moteur audio quand on quitte la page, sans toujours le dire : au retour, on en refait un neuf au premier toucher.
+  let perime = false;
+  function c(geste) {
+    if (ctx && perime && geste && !document.hidden) { const vieux = ctx; ctx = null; taire(); try { vieux.close().catch(() => { }); } catch (e) { /* déjà fermé */ } }
     if (!ctx) {
       const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
-      ctx = new A(); maitre = ctx.createDynamicsCompressor(); maitre.connect(ctx.destination);
+      ctx = new A(); maitre = ctx.createDynamicsCompressor(); maitre.connect(ctx.destination); perime = false;
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* ancien navigateur */ }
     }
     if (ctx.state !== 'running') ctx.resume().catch(() => { });
     return ctx;
   }
-  for (const g of ['click', 'touchend', 'keydown']) addEventListener(g, () => { try { c(); } catch (e) { /* pas de son */ } }, { capture: true, passive: true }); // le son ne s'ouvre qu'après un geste, et se rouvre après un appel
+  for (const g of ['click', 'touchend', 'keydown']) addEventListener(g, () => { try { c(true); } catch (e) { /* pas de son */ } }, { capture: true, passive: true });
+  for (const [o, g] of [[document, 'visibilitychange'], [window, 'pagehide'], [window, 'pageshow']]) o.addEventListener(g, () => { if (document.hidden || g !== 'visibilitychange') { if (ctx) perime = true; } });
+  function decode(b) { // sans passer par le moteur de lecture : marche même s'il est coupé
+    const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; return new Promise((ok, ko) => { const p = new O(1, 1, 44100).decodeAudioData(b, ok, ko); if (p && p.then) p.then(ok, ko); });
+  }
   function bip(f, d = .12, type = 'sine', v = .12, vers = 0, t0 = 0) {
     if (!voixOn) return;
     try { const x = c(), o = x.createOscillator(), g = x.createGain(), t = x.currentTime + t0; o.type = type; o.frequency.setValueAtTime(f, t); if (vers) o.frequency.exponentialRampToValueAtTime(vers, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g).connect(maitre); o.start(t); o.stop(t + d + .02); } catch (e) { /* tant pis */ }
@@ -35,17 +42,22 @@ const SON = (() => {
   };
   async function charge(u) {
     if (buf[u] || !window.VOIX || !VOIX[u]) return buf[u];
-    if (!cours[u]) cours[u] = (async () => { try { const x = c(), r = await fetch(`audio/${u}.mp3`); if (!r.ok) throw r.status; buf[u] = await x.decodeAudioData(await r.arrayBuffer()); ordre.push(u); while (ordre.length > 3) delete buf[ordre.shift()]; } catch (e) { /* voix indisponible : le texte reste affiché */ } delete cours[u]; })();
+    if (!cours[u]) cours[u] = (async () => { try { const r = await fetch(`audio/${u}.mp3`); if (!r.ok) throw r.status; buf[u] = await decode(await r.arrayBuffer()); ordre.push(u); while (ordre.length > 3) delete buf[ordre.shift()]; } catch (e) { /* voix indisponible : le texte reste affiché */ } delete cours[u]; })();
     await cours[u]; return buf[u];
   }
   function taire() { if (src) { try { src.onended = null; src.stop(); } catch (e) { /* déjà fini */ } src = null; } if (fin) { const f = fin; fin = null; f(false); } }
   async function dire(u, k, vite = 1) { // promesse : vrai si la voix est allée au bout
-    taire(); if (!voixOn) return false; const b = await charge(u), p = b && VOIX[u][k]; if (!p) return false; if (src || fin) taire();
-    return new Promise(ok => { try { const x = c(); src = x.createBufferSource(); src.buffer = b; src.playbackRate.value = vite; const g = x.createGain(); g.gain.value = 1.15; src.connect(g).connect(maitre); fin = ok; src.onended = () => { src = null; fin = null; ok(true); }; src.start(0, Math.max(0, p[0] - .02), p[1] + .06); } catch (e) { src = null; fin = null; ok(false); } });
+    taire(); if (!voixOn || document.hidden) return false; const b = await charge(u), p = b && VOIX[u][k]; if (!p) return false; if (src || fin) taire();
+    return new Promise(ok => { try {
+      const x = c(), moi = src = x.createBufferSource(), d = p[1] + .06, t0 = x.currentTime; src.buffer = b; src.playbackRate.value = vite; const g = x.createGain(); g.gain.value = 1.15; src.connect(g).connect(maitre);
+      fin = ok; src.onended = () => { if (src !== moi) return; src = null; fin = null; ok(true); }; src.start(0, Math.max(0, p[0] - .02), d);
+      setTimeout(() => { if (src === moi && x.currentTime - t0 < .05) { perime = true; taire(); } }, 1200); // moteur figé : on n'attend pas, le prochain toucher le refait
+      setTimeout(() => { if (src === moi) taire(); }, d / vite * 1000 + 2500);
+    } catch (e) { src = null; fin = null; ok(false); } });
   }
   function musique(on) {
     musOn = on; clearInterval(minuterie); if (!on) return; let i = 0, n = 4;
-    minuterie = setInterval(() => { if (!musOn || document.hidden || src) return; i++; if (i % 8 === 1) bip(GAMME[[0, 3, 1, 4][(i / 8 | 0) % 4]] / 2, 2.4, 'sine', .035); if (Math.random() < .62) { n = borne(n + [-2, -1, -1, 1, 1, 2][Math.random() * 6 | 0], 0, 10); roneat(n, .028 + .018 * (i % 4 === 0)); if (Math.random() < .2) roneat(borne(n + 2, 0, 10), .02, .14); } }, 330);
+    minuterie = setInterval(() => { if (!musOn || document.hidden || src || perime) return; i++; if (i % 8 === 1) bip(GAMME[[0, 3, 1, 4][(i / 8 | 0) % 4]] / 2, 2.4, 'sine', .035); if (Math.random() < .62) { n = borne(n + [-2, -1, -1, 1, 1, 2][Math.random() * 6 | 0], 0, 10); roneat(n, .028 + .018 * (i % 4 === 0)); if (Math.random() < .2) roneat(borne(n + 2, 0, 10), .02, .14); } }, 330);
   }
-  return { fx, bip, dire, taire, charge, musique, get on() { return voixOn; }, set on(v) { voixOn = v; if (!v) taire(); }, dispo: u => !!(window.VOIX && VOIX[u]), pret: u => voixOn && !!buf[u] };
+  return { fx, bip, dire, taire, charge, musique, get on() { return voixOn; }, set on(v) { voixOn = v; if (!v) taire(); }, dispo: u => !!(window.VOIX && VOIX[u]), pret: u => voixOn && !!buf[u], etat: () => ctx && [ctx.state, perime] };
 })();

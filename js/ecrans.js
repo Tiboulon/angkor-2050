@@ -19,7 +19,7 @@ const ECRANS = {
   accueil({ form, fini } = {}) { // d'abord jouer, le code vient après
     if (!form) { const e = vue('accueil', `<div class="haut">${bLangue()}</div><div class="marque"><h1 lang="km">អង្គរ ២០៥០</h1><div class="fr" lang="fr">Angkor 2050</div><p>${D(TX.slogan)}</p></div>
       <div class="form"><button class="btn" id="es">${TT('essaie')}</button><p class="note centre">${D(TX.essaien)}</p><button class="btn sobre" id="ja">${TT('jaicode')}</button><ul class="rassure">${[['ronde', 'ras1'], ['coeur', 'ras2'], ['livre', 'ras3']].map(([i, t]) => `<li>${ic(i)}<span>${D(TX[t])}</span></li>`).join('')}</ul></div>`, 'accueil');
-      $('#ja', e).onclick = () => { SON.fx.clic(); va('accueil', { form: 1 }); };
+      $('#ja', e).onclick = () => { SON.fx.clic(); va(aInstaller() ? 'installer' : 'accueil', { form: 1 }); };
       $('#es', e).onclick = () => { SON.fx.porte(); E = PARTIE.neuve('visite-essai', 'I1 A'); E.essai = 1; E.lang = LG.v; SON.on = true; va('tuto'); }; return; }
     const e = vue('accueil', `<div class="haut">${bLangue()}</div><div class="marque"><h1 lang="km">អង្គរ ២០៥០</h1><div class="fr" lang="fr">Angkor 2050</div><p>${fini ? `<b style="color:var(--aqua)">${D(TX.essaifin)}</b>` : D(TX.slogan)}</p></div>
       <form class="form" id="f"><div class="champ"><label for="code">${D(TX.code)}</label><input id="code" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e20261234" maxlength="12"></div>
